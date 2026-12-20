@@ -7,7 +7,7 @@
         clearable
         placeholder="昵称（必填）"
         show-word-limit
-        maxlength="10"
+        maxlength="50"
       />
       <div class="comment-content">
         <el-input
@@ -15,7 +15,7 @@
           type="textarea"
           :rows="3"
           resize="none"
-          maxlength="150"
+          maxlength="2000"
           show-word-limit
           placeholder="写下你的评论"
         />
@@ -50,7 +50,7 @@
                 class="user-t"
                 v-text="item.userName"
               /><span class="colon">：</span>
-              <CommentContent :html-str="item.content" />
+              <CommentContent :html-str="item.content || ''" />
             </div>
             <div class="comment-func">
               <span
@@ -77,7 +77,7 @@
                     type="textarea"
                     :rows="3"
                     resize="none"
-                    maxlength="150"
+                    maxlength="2000"
                     show-word-limit
                     :placeholder="replyPlaceholder"
                   />
@@ -131,7 +131,7 @@
                       <template v-else>
                         <span class="colon">：</span>
                       </template>
-                      <CommentContent :html-str="child.content" />
+                      <CommentContent :html-str="child.content || ''" />
                     </div>
                     <div class="comment-func">
                       <span
@@ -158,7 +158,7 @@
                             type="textarea"
                             :rows="3"
                             resize="none"
-                            maxlength="150"
+                            maxlength="2000"
                             show-word-limit
                             :placeholder="replyPlaceholder"
                           />
@@ -213,6 +213,7 @@ import defaultUser from '@/assets/images/default_img/comment_user.jpg'
 import Emoji from '@/components/Emoji/EmojiIndex.vue'
 import CommentContent from './components/CommentContent.vue'
 import { CommonApi } from '@/api'
+import type { CommentItem, AddCommentParams } from '@/api/commonTypes'
 import { formatDate } from '@/utils/tools'
 import words from '@/utils/minGanCi'
 import { ChatDotSquare } from '@element-plus/icons-vue'
@@ -222,13 +223,13 @@ import { ElNotification } from 'element-plus'
 import vCodeImg1 from '@/assets/images/vCode/img_1.jpg'
 import vCodeImg2 from '@/assets/images/vCode/img_2.jpg'
 
-interface IComment {
-  commentId: string;
-  createDate: string;
+interface ReplyModule {
   content: string;
-  userName: string;
+  commentLevel: number;
+  parentCommentId: number | string;
+  parentCommentUserName: string;
+  replyCommentId: number | string;
   replyCommentUserName: string;
-  children?: Array<IComment>
 }
 
 const mint = new Mint(words)
@@ -245,12 +246,12 @@ const props = defineProps({
 const { articleId } = toRefs(props)
 
 const commentUser = ref<string>('')
-let commentList = reactive<Array<IComment>>([])
+let commentList = reactive<Array<CommentItem>>([])
 const commentContent = ref<string>('')
-const currentReply = ref<string>('')
+const currentReply = ref<string | number>('')
 const replyContent = ref<string>('')
 const replyPlaceholder = ref<string>('')
-const replyModule = reactive({
+const replyModule = reactive<ReplyModule>({
   content: '',
   commentLevel: 1,
   parentCommentId: '',
@@ -261,11 +262,34 @@ const replyModule = reactive({
 const vCodeImgs = [vCodeImg1, vCodeImg2]
 const isShow = ref(false)
 
+const normalizeComment = (item: any): CommentItem => ({
+  commentId: item.commentId,
+  userName: item.userName || '',
+  parentCommentId: item.parentCommentId ?? '',
+  parentCommentUserName: item.parentCommentUserName || '',
+  replyCommentId: item.replyCommentId ?? '',
+  replyCommentUserName: item.replyCommentUserName || '',
+  content: item.content || '',
+  commentLevel: item.commentLevel || 1,
+  createDate: item.createDate || '',
+  children: Array.isArray(item.children) ? item.children.map(normalizeComment) : []
+})
+
 const getArticleComment = () => {
-  CommonApi.getComment(articleId?.value).then((res) => {
-    commentList.length = 0
-    commentList.push(...res.data.commentList)
-  })
+  CommonApi.getComment(articleId.value)
+    .then((res) => {
+      commentList.length = 0
+      const commentData = res.data?.commentList
+      if (Array.isArray(commentData)) {
+        commentList.push(...commentData.map(normalizeComment))
+      }
+    })
+    .catch((err) => {
+      myMessage({
+        type: 'error',
+        message: err?.msg || '获取评论失败'
+      })
+    })
 }
 
 const clickSvg = (key: string) => {
@@ -277,13 +301,18 @@ const clickSvg = (key: string) => {
 }
 
 const sendComment = () => {
-  let data = {
-    userName: commentUser.value,
+  const data: AddCommentParams = {
+    userName: commentUser.value.trim(),
     articleId: articleId.value,
-    ...replyModule
+    content: replyModule.content || '',
+    commentLevel: replyModule.commentLevel,
+    parentCommentId: replyModule.parentCommentId,
+    parentCommentUserName: replyModule.parentCommentUserName,
+    replyCommentId: replyModule.replyCommentId,
+    replyCommentUserName: replyModule.replyCommentUserName
   }
 
-  if (replyModule.commentLevel === 1) {
+  if (data.commentLevel === 1) {
     data.replyCommentId = ''
     data.replyCommentUserName = ''
     data.parentCommentId = ''
@@ -309,10 +338,10 @@ const sendComment = () => {
       }
       getArticleComment()
     })
-    .catch(() => {
+    .catch((err) => {
       myMessage({
         type: 'error',
-        message: '评论失败'
+        message: err?.msg || '评论失败'
       })
     })
 }
@@ -331,7 +360,7 @@ const onVCodeSuccess = () => {
 }
 
 const checkComment = (type: number) => {
-  if (!commentUser.value) {
+  if (!commentUser.value.trim()) {
     myMessage({
       type: 'warning',
       message: '请输入昵称'
@@ -339,35 +368,35 @@ const checkComment = (type: number) => {
     return false
   }
 
-  replyModule.content = type === 1 ? commentContent.value : replyContent.value
+  const content = type === 1 ? commentContent.value : replyContent.value
 
-  if (!replyModule.content) {
+  if (!content.trim()) {
     myMessage({
       type: 'warning',
       message: '评论内容不能为空'
     })
     return false
   }
-  replyModule.commentLevel = type;
+  replyModule.content = content
+  replyModule.commentLevel = type
 
-  (mint.filter(replyModule.content, { replace: false }) as any).then((data: any) => {
-    if (!data.pass) {
-      ElNotification({
-        title: '评论包含敏感词汇',
-        dangerouslyUseHTMLString: true,
-        message: `<strong style="color: red;">${data.words.join(',')}</strong>`,
-        type: 'warning',
-        position: 'top-left',
-        offset: 100,
-        duration: 3000
-      })
-    } else {
-      onVCodeShow()
-    }
-  })
+  const filterData = mint.filter(replyModule.content, { replace: false })
+  if (filterData.words.length > 0) {
+    ElNotification({
+      title: '评论包含敏感词汇',
+      dangerouslyUseHTMLString: true,
+      message: `<strong style="color: red;">${filterData.words.join(',')}</strong>`,
+      type: 'warning',
+      position: 'top-left',
+      offset: 100,
+      duration: 3000
+    })
+  } else {
+    onVCodeShow()
+  }
 }
 
-const reply = (data: any, type: number) => {
+const reply = (data: CommentItem, type: number) => {
   if (type === 1) {
     replyModule.replyCommentId = ''
     replyModule.replyCommentUserName = ''
@@ -376,8 +405,8 @@ const reply = (data: any, type: number) => {
   } else {
     replyModule.replyCommentId = data.commentId
     replyModule.replyCommentUserName = data.userName
-    replyModule.parentCommentId = data.parentCommentId
-    replyModule.parentCommentUserName = data.parentCommentUserName
+    replyModule.parentCommentId = data.parentCommentId ?? ''
+    replyModule.parentCommentUserName = data.parentCommentUserName || ''
   }
 
   replyPlaceholder.value = `@${data.userName}`
@@ -393,7 +422,7 @@ watch(commentUser, (newVal: string) => {
 })
 
 onBeforeMount(() => {
-  commentUser.value = commonStore.getCommentUser
+  commentUser.value = commonStore.getCommentUser || ''
   getArticleComment()
 })
 </script>

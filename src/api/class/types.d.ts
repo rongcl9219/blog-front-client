@@ -3,9 +3,9 @@
  */
 export interface ClassInfo {
   classId: number;
-  classCode: string;
+  classCode?: string;
   className: string;
-  classType: number;
-  classDesc?: string;
-  count: number;
+  classType?: number | null;
+  classDesc?: string | null;
+  count?: number;
 }

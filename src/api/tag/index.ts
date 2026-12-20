@@ -1,32 +1,9 @@
 import Abstract from '@/core/request/http'
-import type { Pagination } from '@/api/commonTypes'
 
 /**
  * @description 标签接口
  */
 class TagClass extends Abstract {
-  /**
-     * 获取标签列表
-     * @param pagination
-     */
-  getTagList(pagination: Pagination) {
-    return this.fetchGet({
-      url: '/admin/getTagList',
-      params: pagination
-    })
-  }
-
-  /**
-     * 获取标签信息
-     * @param tagId
-     */
-  getTagInfo(tagId: string) {
-    return this.fetchGet({
-      url: '/admin/getTagInfo',
-      params: { tagId }
-    })
-  }
-
   /**
      * 获取全部标签
      */

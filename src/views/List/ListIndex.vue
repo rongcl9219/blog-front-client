@@ -15,11 +15,13 @@ const route = useRoute()
 
 const queryObj = computed(() => {
   const type = route.query.type
+  const rawId = route.query.id
+  const id = Array.isArray(rawId) ? rawId[0] || '' : rawId || ''
   const query: any = {}
   if (type === 'class') {
-    query.classType = route.query.id
+    query.classType = id
   } else if (type === 'tag') {
-    query.tagType = route.query.id
+    query.tagType = id
   }
   return query
 })

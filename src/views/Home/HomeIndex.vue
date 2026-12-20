@@ -31,7 +31,7 @@ const webInfo = computed(() => {
 })
 
 const bannerStyle = computed(() => {
-  const bannerUrl = webInfo.value.WEB_BANNER ? webInfo.value.WEB_BANNER.url : ''
+  const bannerUrl = webInfo.value.WEB_BANNER?.url || ''
   return {
     backgroundImage: `url('${bannerUrl}')`
   }

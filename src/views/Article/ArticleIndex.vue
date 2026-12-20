@@ -72,7 +72,7 @@
 </template>
 
 <script lang="ts" setup>
-import { toRefs, reactive, ref, onMounted } from 'vue'
+import { toRefs, reactive, ref, onMounted, watch } from 'vue'
 import { ArticleApi } from '@/api'
 import MdEditor from '@/components/MdEditor/MdEditor.vue'
 import PageLoading from '@/components/PageLoading/PageLoading.vue'
@@ -123,18 +123,35 @@ const pageLoad = ref<boolean>(false)
 
 const loadFail = ref<boolean>(true)
 
-onMounted(() => {
+const loadArticle = () => {
+  const id = articleId.value
+  if (!id) {
+    loadFail.value = true
+    pageLoad.value = false
+    return
+  }
+
   pageLoad.value = true
-  ArticleApi.getArticleInfo(articleId?.value)
+  ArticleApi.getArticleInfo(id)
     .then((res) => {
       loadFail.value = false
-      Object.assign(articleData, res.data)
+      const data = res.data || {}
+      Object.assign(articleData, {
+        ...data,
+        articleTitle: data.articleTitle || '',
+        articleSubtitle: data.articleSubtitle || '',
+        articleKeyword: data.articleKeyword || '',
+        articleInfo: data.articleInfo || '',
+        articleContent: data.articleContent || '',
+        classTypeList: Array.isArray(data.classTypeList) ? data.classTypeList : [],
+        tagTypeList: Array.isArray(data.tagTypeList) ? data.tagTypeList : []
+      })
     })
-    .catch(() => {
+    .catch((err) => {
       loadFail.value = true
       myMessage({
         type: 'error',
-        message: '获取失败'
+        message: err?.msg || '获取失败'
       })
     })
     .finally(() => {
@@ -142,6 +159,14 @@ onMounted(() => {
         pageLoad.value = false
       }, 1000)
     })
+}
+
+onMounted(() => {
+  loadArticle()
+})
+
+watch(articleId, () => {
+  loadArticle()
 })
 </script>
 

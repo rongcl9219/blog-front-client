@@ -13,9 +13,10 @@ export interface AxiosRequest {
 }
 
 export interface CustomResponse {
-  readonly code: number;
-  readonly status: boolean;
-  readonly message: string;
+  readonly code?: number;
+  readonly status?: boolean;
+  readonly msg?: string;
+  readonly message?: string;
   data?: any;
 }
 
@@ -24,6 +25,6 @@ export interface AxiosResponse {
   headers: any;
   request?: any;
   status?: number;
-  msg: string;
+  msg?: string;
   config: AxiosRequest;
 }

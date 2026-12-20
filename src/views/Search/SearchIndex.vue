@@ -34,13 +34,15 @@ const { pathTo } = usePathTo()
 const query = ref<string>('')
 
 const queryObj = computed(() => {
+  const rawQuery = route.query.query
   return {
-    query: route.query.query || ''
+    query: typeof rawQuery === 'string' ? rawQuery : ''
   }
 })
 
 onMounted(() => {
-  query.value = (route.query.query || '') as string
+  const rawQuery = route.query.query
+  query.value = typeof rawQuery === 'string' ? rawQuery : ''
 })
 </script>
 

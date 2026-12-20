@@ -2,7 +2,7 @@
  * @description 拦截器
  */
 
-import axios, { type AxiosResponse } from 'axios'
+import axios, { type InternalAxiosRequestConfig, type AxiosResponse } from 'axios'
 import myMessage from '@/utils/myMessage'
 
 // axios实例
@@ -11,7 +11,7 @@ const instance = axios.create({
 })
 
 instance.interceptors.request.use(
-  (request) => {
+  (request: InternalAxiosRequestConfig) => {
     const timestamp = new Date().getTime()
     // 添加时间戳
 
@@ -31,17 +31,23 @@ instance.interceptors.response.use(
   (response: AxiosResponse) => {
     const data = response.data
 
-    if (!data.status) {
-      return Promise.reject(response.data)
+    if (data && typeof data === 'object') {
+      if (
+        data.status === false ||
+        (data.status === undefined && typeof data.code === 'number')
+      ) {
+        return Promise.reject(data)
+      }
     }
     return response
   },
   (error) => {
+    const message = error?.response?.data?.msg || error?.msg || '请求失败'
     myMessage({
       type: 'error',
-      message: '请求失败'
+      message
     })
-    return Promise.reject(error)
+    return Promise.reject(error?.response?.data || error)
   }
 )
 

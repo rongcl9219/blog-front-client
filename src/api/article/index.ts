@@ -37,15 +37,6 @@ class ArticleApi extends Abstract {
       params: { articleId }
     })
   }
-
-  /**
-     * 获取最近发布文章
-     */
-  getCurrentArticles() {
-    return this.fetchGet({
-      url: '/admin/getCurrentArticles'
-    })
-  }
 }
 
 let instance

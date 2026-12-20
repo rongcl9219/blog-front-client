@@ -4,9 +4,7 @@ import type { CustomResponse } from './type'
 
 class HttpRequest {
   protected baseURL: string = '/api/'
-  protected headers = {
-    ContentType: 'application/json;charset=UTF-8'
-  }
+  protected headers = {}
 
   private apiAxios({
     baseURL = this.baseURL,
@@ -25,7 +23,8 @@ class HttpRequest {
         url,
         params,
         data,
-        responseType
+        responseType,
+        withCredentials: baseURL !== ''
       })
         .then((response: AxiosResponse) => {
           resolve(response.data)

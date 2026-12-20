@@ -28,7 +28,9 @@ export default [
     path: '/article',
     name: 'HomeArticle',
     component: HomeArticle,
-    props: (route: any) => ({ articleId: route.query.articleId }),
+    props: (route: any) => ({
+      articleId: typeof route.query.articleId === 'string' ? route.query.articleId : ''
+    }),
     meta: {
       home: true
     }

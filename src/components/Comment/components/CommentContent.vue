@@ -40,7 +40,7 @@ const initHtml = () => {
   // 匹配 [] 之间的字符 包括[]
   const reg = /(\[.*?])/g
   const regTest = /(\[)|]/g
-  const textArr = htmlStr?.value.split(reg)
+  const textArr = (htmlStr?.value || '').split(reg)
   textArr.forEach(text => {
     let obj: IHtmlObj = {
       type: 1,

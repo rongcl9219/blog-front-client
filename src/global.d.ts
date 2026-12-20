@@ -7,3 +7,9 @@ interface GIPagination {
   pageSize: number;
   total?: number;
 }
+
+declare namespace JSX {
+    interface IntrinsicElements {
+        [elem: string]: any;
+    }
+}

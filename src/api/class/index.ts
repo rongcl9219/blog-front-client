@@ -1,32 +1,9 @@
 import Abstract from '@/core/request/http'
-import type { Pagination } from '@/api/commonTypes'
 
 /**
  * @description 分类接口
  */
 class ClassApi extends Abstract {
-  /**
-     * 获取分类列表
-     * @param pagination
-     */
-  getClassList(pagination: Pagination) {
-    return this.fetchGet({
-      url: '/admin/getClassList',
-      params: pagination
-    })
-  }
-
-  /**
-     * 获取分类信息
-     * @param classId
-     */
-  getClassInfo(classId: string) {
-    return this.fetchGet({
-      url: '/admin/getClassInfo',
-      params: { classId }
-    })
-  }
-
   /**
      * 获取全部分类
      */

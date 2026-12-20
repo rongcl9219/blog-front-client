@@ -1,4 +1,5 @@
 import Abstract from '@/core/request/http'
+import type { AddCommentParams } from '@/api/commonTypes'
 
 /**
  * @description 公共接口
@@ -15,7 +16,7 @@ class CommonApi extends Abstract {
      * 添加评论
      * @param data
      */
-  addComment(data: any) {
+  addComment(data: AddCommentParams) {
     return this.fetchPost({
       url: '/addComment',
       data
